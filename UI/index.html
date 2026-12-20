@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atmos — Weather Forecast Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="antialiased selection:bg-amber-400/30 selection:text-white">
+    <!-- Ambient Background Orbs -->
+    <div id="orb1" class="ambient-orb w-96 h-96 -top-24 -left-24" style="background: rgba(245, 158, 11, 0.22);"></div>
+    <div id="orb2" class="ambient-orb w-[28rem] h-[28rem] bottom-0 -right-24" style="background: rgba(56, 189, 248, 0.16);"></div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Top Navigation & API Controls -->
+        <header class="glass rounded-3xl p-4 sm:p-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Brand & Status -->
+                <div class="flex items-center justify-between lg:justify-start gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/25 to-sky-400/25 border border-white/15 flex items-center justify-center shadow-inner">
+                            <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold tracking-tight text-white leading-tight">Atmos Forecast</h1>
+                            <p class="text-xs text-slate-300/80 font-mono truncate max-w-[200px] sm:max-w-none" id="endpointPreview">localhost:8081/weather/forecate</p>
+                        </div>
+                    </div>
+
+                    <!-- Mobile SVG Modal Button -->
+                    <button id="openSvgModalBtnMobile" type="button" class="lg:hidden glass-subtle px-3 py-2 rounded-xl text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        SVGs
+                    </button>
+                </div>
+
+                <!-- Search Form & Controls -->
+                <form id="searchForm" class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full lg:w-auto">
+                    <!-- City Input + GPS Button -->
+                    <div class="relative flex-1 sm:w-56 flex items-center gap-1.5">
+                        <div class="relative flex-1">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="m21 21-4.3-4.3" stroke-linecap="round"></path>
+                            </svg>
+                            <input
+                                id="cityInput"
+                                type="text"
+                                value="Pune"
+                                placeholder="Enter city (e.g. Mumbai)"
+                                class="w-full bg-slate-900/60 border border-white/15 rounded-2xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition"
+                                required
+                            />
+                        </div>
+                        <button
+                            id="gpsBtn"
+                            type="button"
+                            title="Use Current Location (GPS)"
+                            aria-label="Use Current Location"
+                            class="glass-subtle p-2.5 rounded-2xl text-sky-300 hover:text-white transition cursor-pointer flex-shrink-0"
+                        >
+                            <svg id="gpsIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <svg id="gpsSpinner" class="hidden w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Days Selector -->
+                    <select
+                        id="daysSelect"
+                        aria-label="Forecast days"
+                        class="bg-slate-900/60 border border-white/15 rounded-2xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition cursor-pointer"
+                    >
+                        <option value="3" selected class="bg-slate-900">3 Days</option>
+                        <option value="5" class="bg-slate-900">5 Days</option>
+                        <option value="7"  class="bg-slate-900">7 Days</option>
+                        <option value="10" class="bg-slate-900">10 Days</option>
+                    </select>
+
+                    <!-- Fetch Button -->
+                    <button
+                        id="fetchBtn"
+                        type="submit"
+                        class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-2xl shadow-lg shadow-amber-500/20 transition flex items-center gap-2 cursor-pointer"
+                    >
+                        <span id="fetchBtnText">Search</span>
+                        <svg id="fetchSpinner" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Unit Toggle (°C / °F) -->
+                    <div class="inline-flex bg-slate-900/60 border border-white/15 rounded-2xl p-1" role="group" aria-label="Temperature Unit">
+                        <button type="button" id="unitC" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 text-white transition cursor-pointer">°C</button>
+                        <button type="button" id="unitF" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">°F</button>
+                    </div>
+
+                    <!-- Desktop SVG Icons Modal Button -->
+                    <button id="openSvgModalBtn" type="button" class="hidden lg:flex glass-subtle px-3.5 py-2.5 rounded-2xl text-xs font-medium text-slate-200 items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        SVG Icons
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quick City Pills -->
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-slate-400 font-medium mr-1">Quick Cities:</span>
+                <button type="button" data-city="Pune" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">Pune</button>
+                <button type="button" data-city="Mumbai" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">Mumbai</button>
+                <button type="button" data-city="Delhi" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">Delhi</button>
+                <button type="button" data-city="Bengaluru" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">Bengaluru</button>
+                <button type="button" data-city="London" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">London</button>
+                <button type="button" data-city="Tokyo" class="city-pill px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer">Tokyo</button>
+            </div>
+
+            <!-- Connection Status Bar -->
+            <div class="mt-3.5 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div id="statusPill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="statusText">Connecting to localhost:8081...</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="lastUpdated" class="text-slate-400"></span>
+                    <button id="retryBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition cursor-pointer">
+                        Retry Live API
+                    </button>
+                    <button id="openCorsModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 font-medium transition cursor-pointer">
+                        API &amp; CORS Setup
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Current Weather Section -->
+        <section id="heroSection" class="glass rounded-3xl p-6 sm:p-8 animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left: Icon + Current Temp + Location -->
+                <div class="lg:col-span-7 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
+                    <!-- Main Animated Weather SVG -->
+                    <div id="heroSvgContainer" class="w-36 h-36 sm:w-44 sm:h-44 flex-shrink-0 flex items-center justify-center rounded-3xl bg-white/[0.04] border border-white/10 p-3 shadow-inner">
+                        <!-- Injected dynamically -->
+                    </div>
+
+                    <div class="space-y-2 flex-1">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-amber-200">
+                            <span id="conditionLabel">Smoky haze</span>
+                        </div>
+
+                        <div class="flex items-baseline justify-center sm:justify-start gap-1">
+                            <span id="currentTemp" class="text-6xl sm:text-7xl font-extrabold tracking-tight text-white">17.6°</span>
+                            <span id="currentUnit" class="text-2xl font-medium text-slate-300">C</span>
+                        </div>
+
+                        <div>
+                            <h2 id="locationTitle" class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Pune</h2>
+                            <p id="locationSub" class="text-sm text-slate-300/90">Maharashtra, India</p>
+                        </div>
+
+                        <p id="heroDate" class="text-xs text-slate-400 pt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Right: Today's Quick Stat Cards -->
+                <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+                    <div class="glass-subtle rounded-2xl p-4 transition">
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Today's High</p>
+                        <p id="statHigh" class="text-2xl font-bold text-rose-300 mt-1">30.7°</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Peak afternoon</p>
+                    </div>
+                    <div class="glass-subtle rounded-2xl p-4 transition">
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Today's Low</p>
+                        <p id="statLow" class="text-2xl font-bold text-sky-300 mt-1">15.7°</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Overnight min</p>
+                    </div>
+                    <div class="glass-subtle rounded-2xl p-4 transition">
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Daily Average</p>
+                        <p id="statAvg" class="text-2xl font-bold text-amber-200 mt-1">22.5°</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Mean temperature</p>
+                    </div>
+                    <div class="glass-subtle rounded-2xl p-4 transition">
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Thermal Range</p>
+                        <p id="statRange" class="text-2xl font-bold text-emerald-300 mt-1">15.0°</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">High − Low spread</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Temperature Trend Chart & Multi-Day Forecast Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Custom SVG Temperature Trend Chart -->
+            <section class="lg:col-span-7 glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between animate-fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base font-semibold text-white">Temperature Trend</h3>
+                        <p class="text-xs text-slate-400">Max, Average &amp; Min across forecast period</p>
+                    </div>
+                    <!-- Legend -->
+                    <div class="flex items-center gap-4 text-xs text-slate-300">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Max</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>Avg</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Min</span>
+                    </div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="relative w-full h-64 sm:h-72 select-none" id="chartContainer">
+                    <svg id="tempChartSvg" class="w-full h-full overflow-visible" viewBox="0 0 600 260" preserveAspectRatio="none"></svg>
+                    <!-- Interactive Hover Tooltip -->
+                    <div id="chartTooltip" class="pointer-events-none opacity-0 absolute z-20 bg-slate-900/95 border border-white/20 rounded-xl px-3 py-2 text-xs shadow-xl backdrop-blur-md whitespace-nowrap" style="top: 0; left: 0;">
+                        <p id="ttDate" class="font-semibold text-white mb-1"></p>
+                        <div class="space-y-0.5">
+                            <p class="text-rose-300">Max: <span id="ttMax" class="font-bold"></span></p>
+                            <p class="text-amber-200">Avg: <span id="ttAvg" class="font-bold"></span></p>
+                            <p class="text-sky-300">Min: <span id="ttMin" class="font-bold"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Multi-Day Forecast List -->
+            <section class="lg:col-span-5 glass rounded-3xl p-5 sm:p-6 animate-fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-semibold text-white"><span id="forecastCount">7</span>-Day Forecast</h3>
+                        <p class="text-xs text-slate-400">Daily thermal range &amp; averages</p>
+                    </div>
+                    <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 text-slate-300">Min — Max</span>
+                </div>
+
+                <div id="forecastList" class="space-y-2.5">
+                    <!-- Forecast rows injected dynamically -->
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- SVG Icons Preview & Download Modal -->
+    <div id="svgModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="glass rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-white/15">
+            <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Animated Weather SVG Icons</h3>
+                    <p class="text-xs text-slate-300 mt-0.5">Preview each condition theme or download standalone <code class="text-amber-300">.svg</code> files for your project.</p>
+                </div>
+                <button id="closeSvgModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer" aria-label="Close modal">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="svgGalleryGrid" class="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- SVG cards injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- API & CORS Setup Modal -->
+    <div id="corsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="glass rounded-3xl max-w-xl w-full overflow-hidden border border-white/15">
+            <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-white">API &amp; CORS Setup</h3>
+                    <p class="text-xs text-slate-300 mt-0.5">Configure your local endpoint or enable CORS on your backend.</p>
+                </div>
+                <button id="closeCorsModalBtn" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer" aria-label="Close CORS modal">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 text-xs sm:text-sm text-slate-200">
+                <div>
+                    <label for="apiBaseInput" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">API Base Endpoint URL</label>
+                    <div class="flex gap-2">
+                        <input
+                            id="apiBaseInput"
+                            type="text"
+                            value="http://localhost:8081/weather/forecate"
+                            class="flex-1 bg-slate-900/70 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+                        />
+                        <button id="saveApiBaseBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition cursor-pointer">
+                            Save &amp; Test
+                        </button>
+                    </div>
+                </div>
+                <div class="glass-subtle rounded-2xl p-4 space-y-2">
+                    <p class="font-semibold text-amber-200 text-xs uppercase tracking-wider">Spring Boot CORS Fix</p>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        If your browser blocks requests to <code class="text-sky-300">localhost:8081</code>, add <code class="text-amber-300">@CrossOrigin</code> to your Spring Boot controller:
+                    </p>
+                    <pre class="bg-slate-950/80 border border-white/10 rounded-xl p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto">@CrossOrigin(origins = "*")
+@GetMapping("/weather/forecate")
+public ForecastResponse getForecast(@RequestParam String city, @RequestParam int days) { ... }</pre>
+                    <p class="text-[11px] text-slate-400">
+                        Note: If viewing this page over HTTPS, browsers may block HTTP <code class="text-slate-300">localhost</code> requests (Mixed Content). Open this HTML file directly locally or serve it over HTTP for live localhost access.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-900/95 border border-white/15 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toastMessage">Downloaded SVG</span>
+    </div>
+
+    <!-- Application Script -->
+    <script src="script.js"></script>
+</body>
+</html>
